@@ -1,0 +1,9 @@
+# PyCharm ayarları
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+harcamalar.json
