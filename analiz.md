@@ -40,3 +40,53 @@ Parçalar birbirine yapışık olduğu için değişime dayanıksız:
 Kötü mimari = bozuk kod değildir. Bu kod çalışıyor, ama sorumluluklar ayrılmadığı
 için büyüdükçe bakımı zorlaşır ve her değişiklik yeni riskler doğurur. Bir sonraki
 adımda (`02_katmanli`) bu sorumlulukları ayrı katmanlara ayıracağım.
+
+
+# Analiz: Harcama Takip — Katmanlı Sürüm (02_katmanli)
+
+## Genel Bakış
+Aynı uygulamayı bu kez katmanlı mimariyle yeniden yazdım. Kullanıcı açısından
+hiçbir şey değişmedi — uygulama birebir aynı işi yapıyor. Ama kod artık tek bir
+`main()` yerine, her biri tek sorumluluğu olan 5 katmana ayrıldı. Bu, mimari
+iyileştirmenin kullanıcıya değil, kodu büyütecek ve bakacak kişiye kazandırdığını
+gösteriyor.
+
+## Katmanlar ve Sorumlulukları (Cohesion — artık Yüksek)
+Monolitte `main()` üç işi birden yapıyordu; şimdi her iş kendi katmanında:
+- **model.py** — "Harcama" kavramının veri şeklini tanımlar. Hiçbir şeye bağlı değil.
+- **repository.py** — Verileri saklar ve okur (JSON). Veri işinin tek sorumlusu.
+- **service.py** — Hesap ve kuralları uygular, sonucu döndürür. Ekranı ve dosyayı bilmez.
+- **ui.py** — Sadece kullanıcıyla konuşur (menü, input, print). Hesap yapmaz.
+- **main.py** — Tüm katmanları doğru sırayla bağlayıp uygulamayı başlatır (composition root).
+
+Her katmanın tek bir işi olduğu için cohesion yüksektir.
+
+## Coupling — artık Düşük
+Monolitin en büyük derdi, veri kaynağını değiştirmenin kodun her yerine dokunmayı
+gerektirmesiydi. Katmanlı sürümde bu çözüldü:
+
+- Veriyi JSON yerine SQLite'a taşımak istesem, **yalnızca repository.py'yi**
+  değiştiririm. main.py'de sadece hangi repository'nin kurulduğunu belirten tek
+  satır değişir.
+- **service.py ve ui.py'a hiç dokunmam** — çünkü onlar "bir repository var" bilir,
+  ama onun JSON mu SQL mi olduğunu bilmez. Değişiklik tek katmanda hapsolur.
+
+## Dependency Injection'ın Katkısı
+service, repository'yi kendi içinde yaratmaz; dışarıdan (main.py'den) alır. Bunun
+iki faydası var:
+1. **Esneklik:** Veri kaynağı değişse bile service sabit kalır, yine aynı repository
+   arayüzünü çağırır.
+2. **Test edilebilirlik:** service'e gerçek dosya yerine sahte bir repository
+   verebilirim; böylece diske hiç dokunmadan, hızlıca iş mantığını test ederim.
+
+## Monolitten Katmanlıya: Çözülen 3 Sorun
+| Sorun (Monolit) | Çözüm (Katmanlı) |
+|-----------------|------------------|
+| Tek fonksiyon üç işi birden yapıyordu (düşük cohesion) | Her iş kendi katmanında, tek sorumluluk |
+| İş mantığı print'e gömülüydü, tekrar kullanılamıyordu | service saf mantık döndürür, her arayüzde kullanılabilir |
+| Veri değişikliği her yeri kırıyordu (yüksek coupling) | Veri işi repository'de hapsedildi, tek yerden değişir |
+
+## Çıkarılan Ders
+Katmanlı mimari, sorumlulukları ayırarak düşük coupling + yüksek cohesion sağlar.
+Bir sonraki adımda (03_hexagonal) bağımlılıkları tersine çevirip iş mantığını dış
+detaylardan tamamen bağımsız hale getireceğim.
