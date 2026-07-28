@@ -90,3 +90,51 @@ iki faydası var:
 Katmanlı mimari, sorumlulukları ayırarak düşük coupling + yüksek cohesion sağlar.
 Bir sonraki adımda (03_hexagonal) bağımlılıkları tersine çevirip iş mantığını dış
 detaylardan tamamen bağımsız hale getireceğim.
+
+
+
+# Analiz: Harcama Takip — Hexagonal Sürüm (03_hexagonal)
+
+## Genel Bakış
+Aynı uygulamayı bu kez hexagonal (ports & adapters) mimarisiyle yazdım. Kullanıcı
+yine hiçbir fark görmüyor, ama iç yapı katmanlıdan bir adım daha ileri gitti:
+iş mantığı (çekirdek) artık dış dünyanın hiçbir detayını bilmiyor.
+
+## Katmanlıdan Farkı: Bağımlılık Yönü Tersine Döndü
+- Katmanlıda service, repository'ye bağlıydı (iş mantığı, veri katmanının varlığını
+  biliyordu).
+- Hexagonal'de çekirdek, ihtiyacı olan yeteneklerin sözleşmesini (PORT) kendi tanımlar
+  (domain/ports.py). Repository bu sözleşmeye UYAR.
+- Sonuç: artık service repository'ye değil, repository çekirdeğin yazdığı porta bağlı.
+  İş mantığı kimseye bağımlı değil; herkes ona bağımlı.
+
+## Yapı
+- **domain/** (çekirdek — dokunulmaz):
+  - model.py: Harcama veri şekli.
+  - ports.py: Çekirdeğin dış dünyadan istediği yeteneklerin soyut sözleşmesi (ABC).
+    JSON/SQL/dosya hiçbirini bilmez.
+- **service.py** (çekirdek iş mantığı): Sadece port'a bağlı. Adapter'ların adını
+  bile anmaz.
+- **adapters/** (takılıp çıkarılabilen eklentiler):
+  - json_repository.py: Port'u JSON dosyasıyla uygulayan adapter.
+  - cli.py: Kullanıcı arayüzü adapter'ı.
+- **main.py** (composition root): Port'a hangi adapter'ın takılacağına burada karar
+  verilir.
+
+## Priz–Fiş Benzetmesi
+Çekirdek bir priz standardı (port) belirler. Adapter'lar o prize takılan fişlerdir.
+Priz, hangi fişin takıldığını bilmez; fiş prize uyar, priz fişe değil. Bu yüzden
+JSON yerine SQLite adapter'ı yazsam, çekirdeğe HİÇ dokunmam — main.py'de tek satır
+(hangi adapter'ın takıldığı) değişir.
+
+## Kazanım
+İş mantığı — uygulamanın en değerli ve en az değişen kısmı — artık izole bir çekirdek.
+Veritabanı, arayüz veya framework değişse bile çekirdek etkilenmez. Test etmek de
+kolaydır: sahte (in-memory) bir adapter takıp çekirdeği saf haliyle sınayabilirim.
+
+## Üç Sürümün Karşılaştırması
+| Sürüm | Durum | Temel özellik |
+|-------|-------|---------------|
+| 01_monolitik | Her şey tek fonksiyonda | Düşük cohesion, yüksek coupling |
+| 02_katmanli | Sorumluluklar katmanlara ayrık | service veriye bağlı |
+| 03_hexagonal | Çekirdek izole, port/adapter | Bağımlılık çekirdeğe doğru akar |
